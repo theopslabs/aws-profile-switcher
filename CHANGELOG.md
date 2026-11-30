@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 ### Added
 
 - Interactive fuzzy-search TUI for picking an AWS profile.
@@ -14,3 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Automatic AWS SSO login when the cached token is missing or expired.
 - STS caller identity check after switching (`--no-verify` to skip).
 - GitHub Actions CI and GoReleaser-based release workflow.
+
+[Unreleased]: https://github.com/theopslabs/aws-profile-switcher/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/theopslabs/aws-profile-switcher/releases/tag/v0.1.0
