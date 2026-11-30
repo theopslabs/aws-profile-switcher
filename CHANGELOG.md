@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Region picker now matches region names (e.g. "singapore"), not only region codes.
+- Picker help line no longer advertises `j`/`k`, which start a search.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

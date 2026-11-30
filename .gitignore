@@ -14,3 +14,5 @@ coverage.*
 # Local
 .env
 .claude/settings.local.json
+
+/e2e/

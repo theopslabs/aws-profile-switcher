@@ -22,6 +22,8 @@ type Item struct {
 	Value  string // returned on selection and used for filtering
 	Detail string // secondary line, e.g. "sso · ap-southeast-1"
 	Active bool   // currently selected in the environment
+	// Keywords are extra searchable text, e.g. "Asia Pacific (Singapore)" for a region.
+	Keywords string
 }
 
 func (i Item) Title() string {
@@ -31,7 +33,12 @@ func (i Item) Title() string {
 	return i.Value
 }
 func (i Item) Description() string { return i.Detail }
-func (i Item) FilterValue() string { return i.Value }
+func (i Item) FilterValue() string {
+	if i.Keywords == "" {
+		return i.Value
+	}
+	return i.Value + " " + i.Keywords
+}
 
 type model struct {
 	list   list.Model
@@ -148,13 +155,19 @@ func pick(title string, items []Item, out io.Writer) (string, error) {
 	l.SetFilteringEnabled(true)
 	// Letters start a search, so don't advertise j/k/q as shortcuts.
 	l.KeyMap.CursorUp.SetKeys("up", "ctrl+p")
+	l.KeyMap.CursorUp.SetHelp("↑", "up")
 	l.KeyMap.CursorDown.SetKeys("down", "ctrl+n")
+	l.KeyMap.CursorDown.SetHelp("↓", "down")
 	l.KeyMap.Quit.SetKeys("esc")
 	l.KeyMap.Quit.SetHelp("esc", "quit")
 	l.KeyMap.NextPage.SetKeys("right", "pgdown")
+	l.KeyMap.NextPage.SetHelp("→/pgdn", "next page")
 	l.KeyMap.PrevPage.SetKeys("left", "pgup")
+	l.KeyMap.PrevPage.SetHelp("←/pgup", "prev page")
 	l.KeyMap.GoToStart.SetKeys("home")
+	l.KeyMap.GoToStart.SetHelp("home", "go to start")
 	l.KeyMap.GoToEnd.SetKeys("end")
+	l.KeyMap.GoToEnd.SetHelp("end", "go to end")
 	l.KeyMap.Filter.SetHelp("type", "search")
 	l.AdditionalShortHelpKeys = func() []key.Binding {
 		return []key.Binding{key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "select"))}

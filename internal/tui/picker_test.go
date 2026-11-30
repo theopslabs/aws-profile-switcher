@@ -132,6 +132,18 @@ func TestActiveItemSelectedAfterResize(t *testing.T) {
 	}
 }
 
+func TestFilterMatchesKeywords(t *testing.T) {
+	m := tea.Model(newTestModel([]Item{
+		{Value: "us-east-1", Keywords: "US East (N. Virginia)"},
+		{Value: "ap-southeast-1", Keywords: "Asia Pacific (Singapore)"},
+	}))
+	m = typeText(t, m, "singa")
+	m, _ = m.Update(keyMsg("enter"))
+	if got := m.(model).choice; got != "ap-southeast-1" {
+		t.Errorf("choice = %q, want ap-southeast-1 (matched by keywords)", got)
+	}
+}
+
 func TestActiveTitle(t *testing.T) {
 	if got := (Item{Value: "x", Active: true}).Title(); got != "x ●" {
 		t.Errorf("Title = %q", got)

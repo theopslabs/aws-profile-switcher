@@ -6,15 +6,7 @@
 
 Switch AWS profiles in your **current shell** with a fast, fuzzy-search terminal UI.
 
-```text
-$ awsp
-  AWS profiles
-  > rdo
-  │ prod-readonly
-  │ role · ap-southeast-1
-✓ switched to prod-readonly (ap-southeast-1)
-  account 111111111111  arn:aws:sts::111111111111:assumed-role/ReadOnly/me
-```
+![awsp demo: typing "stag" in the picker switches to the staging profile and shows the verified account](docs/assets/awsp-demo.gif)
 
 - Fuzzy search over every profile in `~/.aws/config` and `~/.aws/credentials`
 - Sets `AWS_PROFILE` / `AWS_REGION` per terminal and never modifies your AWS files

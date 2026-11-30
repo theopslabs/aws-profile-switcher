@@ -34,7 +34,7 @@ func newRegionCmd() *cobra.Command {
 				current := currentRegion()
 				items := make([]tui.Item, len(aws.Regions))
 				for i, r := range aws.Regions {
-					items[i] = tui.Item{Value: r.Code, Detail: r.Name, Active: r.Code == current}
+					items[i] = tui.Item{Value: r.Code, Detail: r.Name, Keywords: r.Name, Active: r.Code == current}
 				}
 				var err error
 				region, err = tui.Pick("AWS regions", items)
