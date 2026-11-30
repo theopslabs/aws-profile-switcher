@@ -1,0 +1,16 @@
+# Binaries
+/awsp-bin
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Local
+.env
+.claude/settings.local.json

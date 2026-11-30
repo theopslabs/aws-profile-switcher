@@ -1,0 +1,34 @@
+[default]
+region = us-east-1
+output = json
+
+[profile prod-admin]
+sso_session = corp
+sso_account_id = 111111111111
+sso_role_name = AdministratorAccess
+region = ap-southeast-1
+
+[profile legacy-sso]
+sso_start_url = https://legacy.awsapps.com/start
+sso_region = us-west-2
+sso_account_id = 222222222222
+sso_role_name = ReadOnly
+
+[profile prod-readonly]
+role_arn = arn:aws:iam::111111111111:role/ReadOnly
+source_profile = prod-admin
+region = ap-southeast-1
+
+[profile tool]
+credential_process = /usr/bin/fake-creds
+s3 =
+  max_concurrent_requests = 10
+
+[sso-session corp]
+sso_start_url = https://corp.awsapps.com/start
+sso_region = ap-southeast-1
+sso_registration_scopes = sso:account:access
+
+[services local]
+s3 =
+  endpoint_url = http://localhost:4566
