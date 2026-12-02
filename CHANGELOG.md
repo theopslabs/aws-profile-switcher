@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
 ### Added
 
 - `awsp default [profile]` command and `-d` / `--default` switch flag to promote a profile to `[default]` in AWS config/credentials while restoring the previous `[default]` back to its original name (or backing up an untracked `[default]` as `default-original`).
@@ -26,5 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - STS caller identity check after switching (`--no-verify` to skip).
 - GitHub Actions CI and GoReleaser-based release workflow.
 
-[Unreleased]: https://github.com/theopslabs/aws-profile-switcher/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/theopslabs/aws-profile-switcher/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/theopslabs/aws-profile-switcher/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/theopslabs/aws-profile-switcher/releases/tag/v0.1.0
