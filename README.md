@@ -9,7 +9,7 @@ Switch AWS profiles in your **current shell** with a fast, fuzzy-search terminal
 ![awsp demo: typing "stag" in the picker switches to the staging profile and shows the verified account](docs/assets/awsp-demo.gif)
 
 - Fuzzy search over every profile in `~/.aws/config` and `~/.aws/credentials`
-- Sets `AWS_PROFILE` / `AWS_REGION` per terminal and never modifies your AWS files
+- Sets `AWS_PROFILE` / `AWS_REGION` per terminal without touching your AWS files (or swap `[default]` explicitly with `--default` / `awsp default`)
 - Runs `aws sso login` automatically when the SSO session has expired, including for role profiles that chain off SSO
 - Checks who you are after switching (STS `GetCallerIdentity`)
 - Region picker, prompt segment, and tab completion for bash, zsh and fish
@@ -32,7 +32,8 @@ awsp
 | Command                | What it does                                     |
 |------------------------|--------------------------------------------------|
 | `awsp`                 | Interactive picker                               |
-| `awsp <profile>`       | Switch directly (`-r <region>` to override)      |
+| `awsp <profile>`       | Switch directly (`-r <region>` to override, `-d` to set as default) |
+| `awsp default [profile]` | Promote a profile to `[default]` (restores previous default's name) |
 | `awsp list`            | List profiles (`*` marks the active one)         |
 | `awsp current`         | Active profile, region, account and ARN          |
 | `awsp region [name]`   | Set the region (picker if no name given)         |

@@ -16,7 +16,7 @@ func newListCmd() *cobra.Command {
 		Short:   "List available profiles",
 		Args:    cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
-			profiles, err := loadProfiles()
+			paths, profiles, err := loadProfilesWithPaths()
 			if err != nil {
 				return err
 			}
@@ -28,12 +28,17 @@ func newListCmd() *cobra.Command {
 				return nil
 			}
 			active := os.Getenv(envProfile)
+			defaultOrig := loadDefaultOriginal(paths)
 			tw := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 			fmt.Fprintln(tw, "  PROFILE\tTYPE\tREGION\tACCOUNT / ROLE")
 			for _, p := range profiles {
 				mark := " "
 				if p.Name == active {
 					mark = "*"
+				}
+				displayName := p.Name
+				if p.Name == "default" && defaultOrig != "" {
+					displayName = fmt.Sprintf("default (was %s)", defaultOrig)
 				}
 				target := p.SSOAccountID
 				if p.SSORoleName != "" {
@@ -42,7 +47,7 @@ func newListCmd() *cobra.Command {
 				if p.RoleARN != "" {
 					target = p.RoleARN
 				}
-				fmt.Fprintf(tw, "%s %s\t%s\t%s\t%s\n", mark, p.Name, p.Type, dash(p.Region), dash(target))
+				fmt.Fprintf(tw, "%s %s\t%s\t%s\t%s\n", mark, displayName, p.Type, dash(p.Region), dash(target))
 			}
 			return tw.Flush()
 		},

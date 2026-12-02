@@ -68,10 +68,17 @@ Switching:
 | Flag             | Description                                                  |
 |------------------|--------------------------------------------------------------|
 | `-r, --region`   | Use this region instead of the profile's region              |
+| `-d, --default`  | Promote this profile to `[default]` in AWS config/credentials |
 | `--no-verify`    | Skip the STS identity check (no network calls)               |
 | `--no-login`     | Never run `aws sso login` automatically                      |
 
 `awsp use <profile>` does the same thing. Use it if a profile has the same name as a subcommand (e.g. a profile called `list`).
+
+### `awsp default [profile]`
+
+Promotes the selected profile (or opens the picker if omitted) to `[default]` in `~/.aws/config` and `~/.aws/credentials`, and sets `AWS_PROFILE=default` in the current shell.
+
+When you later set a different profile as default, awsp restores the previous `[default]` back to its original name. Any pre-existing untracked `[default]` is preserved as `default-original`. Accepts `-r`/`--region`, `--no-verify` and `--no-login`.
 
 ### `awsp list` (alias `ls`)
 

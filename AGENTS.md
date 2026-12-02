@@ -41,7 +41,7 @@ See `docs/architecture.md` for details.
    In commands that change the environment (switch, `use`, `region`, `unset`), all
    human-readable output goes to **stderr**, because stdout is the eval fallback. Read-only
    commands (`list`, `current`, `prompt`, `version`, `init`) print to stdout.
-2. **Never write** to `~/.aws/config` or `~/.aws/credentials`.
+2. **Never write** to `~/.aws/config` or `~/.aws/credentials` except via `profile.SetDefault` when `--default` / `awsp default` is explicitly requested (preserving formatting and `0600` credentials permissions).
 3. **Never print secrets** (access keys, secret keys, session tokens, SSO tokens).
 4. Every value emitted for eval must be quoted via `internal/shell` — never hand-format.
 5. Any shell-output change must support **bash, zsh and fish** and be covered by tests.

@@ -58,6 +58,7 @@ Requires the shell integration:  eval "$(awsp-bin init bash)"   (or zsh / fish)`
 
 	root.AddCommand(
 		newUseCmd(),
+		newDefaultCmd(),
 		newListCmd(),
 		newCurrentCmd(),
 		newRegionCmd(),
@@ -82,5 +83,30 @@ func newUseCmd() *cobra.Command {
 		},
 	}
 	o.bind(c)
+	return c
+}
+
+func newDefaultCmd() *cobra.Command {
+	var o switchOpts
+	c := &cobra.Command{
+		Use:   "default [profile]",
+		Short: "Switch to a profile and set it as [default] in AWS config/credentials",
+		Long: `Switch to a profile and promote it to [default] in ~/.aws/config and ~/.aws/credentials.
+
+When another profile is later set as default, the previous default is restored
+to its original name. Any pre-existing untracked [default] is preserved as
+default-original.`,
+		Args:              cobra.MaximumNArgs(1),
+		ValidArgsFunction: completeProfiles,
+		RunE: func(c *cobra.Command, args []string) error {
+			name := ""
+			if len(args) == 1 {
+				name = args[0]
+			}
+			o.setDefault = true
+			return runSwitch(c, name, o)
+		},
+	}
+	o.bindCommon(c)
 	return c
 }

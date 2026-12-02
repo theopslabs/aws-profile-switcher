@@ -1,6 +1,6 @@
 # Configuration
 
-awsp has no configuration file of its own. It reads the standard AWS shared files and never writes to them.
+awsp reads the standard AWS shared files and only modifies them when you explicitly pass `--default` / `-d` or run `awsp default`.
 
 ## Files
 
@@ -9,8 +9,9 @@ awsp has no configuration file of its own. It reads the standard AWS shared file
 | Config      | `~/.aws/config`      | `AWS_CONFIG_FILE`             |
 | Credentials | `~/.aws/credentials` | `AWS_SHARED_CREDENTIALS_FILE` |
 | SSO cache   | `~/.aws/sso/cache/`  | none                          |
+| Default state | `~/.local/state/awsp/default.json` | `XDG_STATE_HOME` |
 
-If a file is missing, awsp skips it. If a file is malformed, awsp reports an error.
+If a file is missing, awsp skips it. If a file is malformed, awsp reports an error. The state file records the original name of whichever profile currently occupies `[default]` so it can be restored when another profile becomes `[default]`.
 
 ## How profiles are found
 

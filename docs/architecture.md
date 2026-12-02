@@ -34,7 +34,7 @@ If `AWSP_EVAL_FILE` isn't set, the binary falls back to printing the shell code 
 |---------------------|--------------------------------------------------------------------------------|
 | `main`              | Entry point; holds version/commit/date set via `-ldflags`                      |
 | `cmd`               | Cobra commands. Kept thin: flags → internal packages → output              |
-| `internal/profile`  | Load and merge `config` and `credentials` (INI); detect type; follow the `source_profile` chain |
+| `internal/profile`  | Load and merge `config` and `credentials` (INI); detect type; follow the `source_profile` chain; swap `[default]` when `--default` is requested |
 | `internal/shell`    | **Only** place that generates shell code: quoting, `export`/`unset`/`set -gx`, wrapper scripts |
 | `internal/aws`      | STS `GetCallerIdentity` (5 s timeout), SSO cache check, `aws sso login`, region list |
 | `internal/tui`      | Bubble Tea picker drawn on stderr in the alternate screen                      |
@@ -58,4 +58,4 @@ runSwitch(name)
 - Every value goes through `shell.QuotePOSIX` / `shell.QuoteFish`. Variable names are checked against `^[A-Za-z_][A-Za-z0-9_]*$`. Tests round-trip hostile values (`$(…)`, backticks, quotes, newlines) through real shells.
 - Region values are checked against the AWS region format before they're written.
 - Secrets are never read into output. The profile loader keeps only non-secret fields, and the SSO token is only checked for expiry.
-- AWS files are opened read-only.
+- AWS files are opened read-only for normal switching; only `--default` / `awsp default` rewrites section headers atomically while preserving `0600` permissions and existing formatting.

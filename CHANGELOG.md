@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `awsp default [profile]` command and `-d` / `--default` switch flag to promote a profile to `[default]` in AWS config/credentials while restoring the previous `[default]` back to its original name (or backing up an untracked `[default]` as `default-original`).
+
 ### Fixed
 
 - Region picker now matches region names (e.g. "singapore"), not only region codes.

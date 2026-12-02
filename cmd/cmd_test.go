@@ -18,6 +18,7 @@ func setup(t *testing.T) (evalFile string) {
 		t.Fatal(err)
 	}
 	t.Setenv("HOME", t.TempDir())
+	unsetenv(t, "XDG_STATE_HOME")
 	t.Setenv("AWS_CONFIG_FILE", filepath.Join(abs, "config"))
 	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", filepath.Join(abs, "credentials"))
 	for _, v := range []string{envProfile, envRegion, envDefaultRegion, "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"} {
@@ -240,5 +241,97 @@ func TestInitAndVersion(t *testing.T) {
 	out, _, _ := run(t, "version")
 	if out != "awsp 1.2.3 (commit abc, built today)\n" {
 		t.Errorf("version = %q", out)
+	}
+}
+
+func setupWritable(t *testing.T) (evalFile, cfgPath, credsPath string) {
+	t.Helper()
+	evalFile = setup(t)
+	tmp := t.TempDir()
+	cfgPath = filepath.Join(tmp, "config")
+	credsPath = filepath.Join(tmp, "credentials")
+
+	copyFile := func(src, dst string) {
+		data, err := os.ReadFile(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	copyFile(os.Getenv("AWS_CONFIG_FILE"), cfgPath)
+	copyFile(os.Getenv("AWS_SHARED_CREDENTIALS_FILE"), credsPath)
+
+	t.Setenv("AWS_CONFIG_FILE", cfgPath)
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", credsPath)
+	return evalFile, cfgPath, credsPath
+}
+
+func TestSwitchDefaultFlagAndSubcommand(t *testing.T) {
+	ev, cfgPath, credsPath := setupWritable(t)
+
+	// 1. Switch to dev with --default: existing [default] backed up as default-original.
+	_, stderr, err := run(t, "dev", "--default", "--no-verify", "--no-login")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantEval := "export AWS_PROFILE='default'\nexport AWS_REGION='us-west-2'\nexport AWS_DEFAULT_REGION='us-west-2'\n"
+	if got := readEval(t, ev); got != wantEval {
+		t.Errorf("eval = %q, want %q", got, wantEval)
+	}
+	if !strings.Contains(stderr, "switched to default (from dev)") || !strings.Contains(stderr, "backed up previous default as default-original") {
+		t.Errorf("unexpected stderr:\n%s", stderr)
+	}
+
+	// Verify list shows original name hint, while --names keeps exact profile name.
+	t.Setenv(envProfile, "default")
+	listOut, _, err := run(t, "list")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(listOut, "* default (was dev)") {
+		t.Errorf("list output missing default hint:\n%s", listOut)
+	}
+	namesOut, _, err := run(t, "list", "--names")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(namesOut, "default\n") {
+		t.Errorf("list --names should keep exact name, got:\n%s", namesOut)
+	}
+
+	// 2. Switch to prod-admin via `awsp default`: dev must be restored.
+	_, stderr, err = run(t, "default", "prod-admin", "--no-verify", "--no-login")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stderr, "switched to default (from prod-admin)") || !strings.Contains(stderr, "restored previous default as dev") {
+		t.Errorf("unexpected stderr:\n%s", stderr)
+	}
+	cfgBytes, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	credsBytes, err := os.ReadFile(credsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(cfgBytes), "[default]\nsso_session = corp") {
+		t.Errorf("prod-admin not promoted to default in config:\n%s", cfgBytes)
+	}
+	if !strings.Contains(string(credsBytes), "[dev]\naws_access_key_id = AKIAEXAMPLEDEV") {
+		t.Errorf("dev not restored in credentials:\n%s", credsBytes)
+	}
+
+	// 3. Unknown profile with `awsp default` leaves eval and files untouched.
+	if err := os.WriteFile(ev, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := run(t, "default", "nope", "--no-verify"); err == nil {
+		t.Fatal("expected error for unknown profile")
+	}
+	if got := readEval(t, ev); got != "" {
+		t.Errorf("eval file modified on error: %q", got)
 	}
 }

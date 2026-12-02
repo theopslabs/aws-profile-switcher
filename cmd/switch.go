@@ -28,40 +28,66 @@ const (
 // switch clears them; otherwise the "switched" profile would silently be ignored.
 var staticCredVars = []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"}
 
-// switchOpts are the flags shared by the root and `use` commands.
+// switchOpts are the flags shared by the root, `use` and `default` commands.
 type switchOpts struct {
-	region   string
-	noVerify bool
-	noLogin  bool
+	region     string
+	noVerify   bool
+	noLogin    bool
+	setDefault bool
 }
 
-func (o *switchOpts) bind(c *cobra.Command) {
+func (o *switchOpts) bindCommon(c *cobra.Command) {
 	c.Flags().StringVarP(&o.region, "region", "r", "", "override the region (default: the profile's region)")
 	c.Flags().BoolVar(&o.noVerify, "no-verify", false, "skip the STS identity check (no network calls)")
 	c.Flags().BoolVar(&o.noLogin, "no-login", false, "don't run `aws sso login` when the SSO token is missing or expired")
 }
 
-func loadProfiles() ([]profile.Profile, error) {
+func (o *switchOpts) bind(c *cobra.Command) {
+	o.bindCommon(c)
+	c.Flags().BoolVarP(&o.setDefault, "default", "d", false, "set the selected profile as [default] (restores previous default to its original name)")
+}
+
+func loadProfilesWithPaths() (profile.Paths, []profile.Profile, error) {
 	paths, err := profile.DefaultPaths()
 	if err != nil {
-		return nil, err
+		return profile.Paths{}, nil, err
 	}
 	profiles, err := profile.Load(paths)
 	if err != nil {
-		return nil, err
+		return profile.Paths{}, nil, err
 	}
 	if len(profiles) == 0 {
-		return nil, fmt.Errorf("no AWS profiles found in %s or %s", paths.Config, paths.Credentials)
+		return profile.Paths{}, nil, fmt.Errorf("no AWS profiles found in %s or %s", paths.Config, paths.Credentials)
 	}
-	return profiles, nil
+	return paths, profiles, nil
+}
+
+func loadProfiles() ([]profile.Profile, error) {
+	_, profiles, err := loadProfilesWithPaths()
+	return profiles, err
+}
+
+func loadDefaultOriginal(paths profile.Paths) string {
+	statePath, err := profile.DefaultStatePath()
+	if err != nil {
+		return ""
+	}
+	orig, err := profile.LoadDefaultOriginal(statePath, paths)
+	if err != nil {
+		return ""
+	}
+	return orig
 }
 
 // pickProfile opens the TUI. It returns tui.ErrCancelled if the user quits.
-func pickProfile(profiles []profile.Profile) (string, error) {
+func pickProfile(profiles []profile.Profile, defaultOrig string) (string, error) {
 	active := os.Getenv(envProfile)
 	items := make([]tui.Item, len(profiles))
 	for i, p := range profiles {
 		detail := string(p.Type)
+		if p.Name == "default" && defaultOrig != "" {
+			detail += " · was " + defaultOrig
+		}
 		if p.Region != "" {
 			detail += " · " + p.Region
 		}
@@ -77,13 +103,13 @@ func pickProfile(profiles []profile.Profile) (string, error) {
 // optionally verifies the identity. Everything human-readable goes to stderr.
 func runSwitch(c *cobra.Command, name string, o switchOpts) error {
 	stderr := c.ErrOrStderr()
-	profiles, err := loadProfiles()
+	paths, profiles, err := loadProfilesWithPaths()
 	if err != nil {
 		return err
 	}
 
 	if name == "" {
-		name, err = pickProfile(profiles)
+		name, err = pickProfile(profiles, loadDefaultOriginal(paths))
 		if errors.Is(err, tui.ErrCancelled) {
 			return nil // nothing written, environment unchanged
 		}
@@ -111,8 +137,22 @@ func runSwitch(c *cobra.Command, name string, o switchOpts) error {
 		}
 	}
 
+	activeName := p.Name
+	var defRes profile.DefaultResult
+	if o.setDefault {
+		statePath, err := profile.DefaultStatePath()
+		if err != nil {
+			return err
+		}
+		defRes, err = profile.SetDefault(paths, statePath, p.Name)
+		if err != nil {
+			return err
+		}
+		activeName = "default"
+	}
+
 	sc := shell.NewScript(shell.Detect())
-	sc.Export(envProfile, p.Name)
+	sc.Export(envProfile, activeName)
 	if region != "" {
 		sc.Export(envRegion, region)
 		sc.Export(envDefaultRegion, region)
@@ -131,17 +171,26 @@ func runSwitch(c *cobra.Command, name string, o switchOpts) error {
 		return err
 	}
 
-	msg := "✓ switched to " + p.Name
+	msg := "✓ switched to " + activeName
+	if o.setDefault && defRes.Target != "default" {
+		msg = "✓ switched to default (from " + defRes.Target + ")"
+	}
 	if region != "" {
 		msg += " (" + region + ")"
 	}
 	fmt.Fprintln(stderr, msg)
+	if defRes.RestoredFrom != "" {
+		fmt.Fprintf(stderr, "  restored previous default as %s\n", defRes.RestoredFrom)
+	}
+	if defRes.BackedUpAs != "" {
+		fmt.Fprintf(stderr, "  backed up previous default as %s\n", defRes.BackedUpAs)
+	}
 	if len(cleared) > 0 {
 		fmt.Fprintf(stderr, "  cleared %s from the environment\n", strings.Join(cleared, ", "))
 	}
 
 	if !o.noVerify {
-		printIdentity(c.Context(), stderr, p.Name, region)
+		printIdentity(c.Context(), stderr, activeName, region)
 	}
 	return nil
 }
